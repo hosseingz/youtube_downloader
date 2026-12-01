@@ -11,10 +11,11 @@ from urllib.error import URLError
 
 
 class YoutubeDownloader:
-    def __init__(self, video_dir_path:str, audio_dir_path:str, merged_dir_path:str):
+    def __init__(self, video_dir_path:str, audio_dir_path:str, merged_dir_path:str, client:str="WEB"):
         self.video_dir_path = video_dir_path
         self.audio_dir_path = audio_dir_path
         self.merged_dir_path = merged_dir_path
+        self.client = client
 
         self.pbar = None
         self.download_queue = []
@@ -36,7 +37,7 @@ class YoutubeDownloader:
     def get_playlist_urls(self, playlist_url:str) -> list:
         """Fetches all video URLs from a given playlist URL."""
         try:
-            playlist = Playlist(playlist_url)
+            playlist = Playlist(playlist_url, client=self.client)
             return playlist.video_urls
         except Exception as e:
             print(colored(f"Error fetching playlist {playlist_url}: {e}", "red"))
@@ -114,7 +115,11 @@ class YoutubeDownloader:
                     current_item = self.download_queue[index]
                     print(f"\n{colored('Available resolutions for:', 'yellow')} {current_item['filename']}")
                     # Reload the YouTube object for this specific video URL
-                    yt_obj = YouTube(current_item['yt'].watch_url, on_progress_callback=self.on_progress)
+                    yt_obj = YouTube(
+                        current_item['yt'].watch_url,
+                        client=self.client,
+                        on_progress_callback=self.on_progress
+                    )
                     new_stream = self.choose_resolution(yt_obj)
                     if new_stream:
                         # Update the queue item with the new stream and its properties
@@ -192,7 +197,7 @@ class YoutubeDownloader:
         # Process only the new unique URLs
         for url in unique_urls:
             try:
-                yt_obj = YouTube(url, on_progress_callback=self.on_progress)
+                yt_obj = YouTube(url, client=self.client, on_progress_callback=self.on_progress)
                 title = yt_obj.title
                 filename = re.sub(r'[\\/*?:"<>|]', "_", title)
 
